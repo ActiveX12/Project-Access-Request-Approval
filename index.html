@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal Permintaan Akses — Self-Service Access Request & Approval</title>
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #1a2b3c; background: #fff; }
+
+/* ===== PAGE ROUTING ===== */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ===== COLORS ===== */
+:root {
+  --navy:   #1F3864;
+  --blue:   #2E5C8A;
+  --lblue:  #E8EEF7;
+  --green:  #2E7D32;
+  --lgreen: #E8F5E9;
+  --red:    #C62828;
+  --lred:   #FFEBEE;
+  --orange: #E65100;
+  --loran:  #FFF3E0;
+  --purple: #6A1B9A;
+  --lpurp:  #F3E5F5;
+  --gray:   #555;
+  --lgray:  #F5F7FA;
+  --border: #DCDCDC;
+  --white:  #FFFFFF;
+}
+
+/* ===== LOGIN ===== */
+.login-bg { min-height:100vh; background:var(--navy); display:flex; align-items:center; justify-content:center; }
+.login-box { background:#fff; width:380px; box-shadow:0 6px 24px rgba(0,0,0,.35); }
+.login-hd { background:var(--blue); padding:18px 22px; }
+.login-hd-title { font-size:16px; font-weight:700; color:#fff; }
+.login-hd-sub { font-size:11px; color:rgba(255,255,255,.75); margin-top:3px; }
+.login-body { padding:22px; }
+.login-hint { background:#EEF4FF; border-left:3px solid var(--blue); padding:9px 12px; font-size:11px; color:#333; margin-bottom:18px; line-height:1.7; }
+.fld { margin-bottom:14px; }
+.fld label { display:block; font-size:12px; font-weight:600; color:#444; margin-bottom:4px; }
+.fld input { width:100%; padding:8px 10px; border:1px solid var(--border); font-size:13px; font-family:inherit; outline:none; }
+.fld input:focus { border-color:var(--blue); }
+.btn-login { width:100%; padding:10px; background:var(--blue); color:#fff; border:none; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; }
+.btn-login:hover { background:var(--navy); }
+
+/* ===== TOPBAR ===== */
+.topbar { background:var(--navy); color:#fff; height:46px; display:flex; align-items:center; justify-content:space-between; padding:0 16px; position:sticky; top:0; z-index:200; }
+.tb-left { display:flex; align-items:center; gap:12px; }
+.tb-ham { font-size:17px; cursor:pointer; }
+.tb-title { font-size:14px; }
+.tb-right { display:flex; align-items:center; gap:16px; font-size:13px; color:rgba(255,255,255,.8); }
+.tb-right span { cursor:pointer; }
+.tb-avatar { width:28px; height:28px; border-radius:50%; background:var(--blue); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#fff; cursor:pointer; }
+
+/* ===== SIDE NAV ===== */
+.side-ov { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:300; }
+.side-ov.open { display:block; }
+.side-nav { position:fixed; top:0; left:-250px; width:250px; height:100vh; background:#fff; z-index:400; transition:left .2s; box-shadow:2px 0 12px rgba(0,0,0,.25); }
+.side-nav.open { left:0; }
+.sn-hd { background:var(--navy); color:#fff; padding:13px 16px; font-size:13px; font-weight:700; }
+.sn-item { padding:11px 16px; border-bottom:1px solid #f0f0f0; cursor:pointer; font-size:12px; color:#333; display:flex; align-items:center; gap:8px; }
+.sn-item:hover { background:#f0f4f8; color:var(--blue); }
+.sn-item.active { color:var(--blue); font-weight:700; border-left:3px solid var(--blue); }
+
+/* ===== RC BAR ===== */
+.rc-bar { background:var(--blue); color:#fff; padding:9px 18px; font-size:15px; font-weight:700; }
+
+/* ===== ROLE TABS ===== */
+.role-tabs { background:var(--lgray); border-bottom:2px solid var(--border); display:flex; padding:0 18px; }
+.rtab { padding:9px 16px; font-size:12px; cursor:pointer; color:var(--blue); border-bottom:3px solid transparent; margin-bottom:-2px; white-space:nowrap; }
+.rtab.active { color:var(--navy); border-bottom-color:var(--blue); font-weight:700; }
+.rtab:hover:not(.active) { background:rgba(0,0,0,.03); }
+
+/* ===== CONTENT TABS ===== */
+.ctabs { border-bottom:1px solid var(--border); display:flex; padding:0 18px; background:#fff; }
+.ctab { padding:8px 14px; font-size:12px; cursor:pointer; color:var(--blue); border-bottom:2px solid transparent; margin-bottom:-1px; white-space:nowrap; }
+.ctab.active { color:var(--navy); border-bottom-color:var(--blue); font-weight:700; }
+.ctab:hover:not(.active) { background:#f8f8f8; }
+
+/* ===== CONTENT AREA ===== */
+.rc-content { padding:16px 20px; background:#fff; min-height:calc(100vh - 160px); }
+
+/* ===== USER INFO BAR ===== */
+.ubar { border:1px solid var(--border); margin-bottom:14px; }
+.ubar-hd { display:grid; grid-template-columns:2.5fr 1fr 1.2fr 1fr 0.7fr; background:#f8f8f8; padding:7px 12px; font-size:11px; font-weight:700; border-bottom:1px solid var(--border); color:#555; }
+.ubar-dt { display:grid; grid-template-columns:2.5fr 1fr 1.2fr 1fr 0.7fr; padding:9px 12px; font-size:12px; align-items:center; }
+
+/* ===== SUB TABS ===== */
+.stabs { display:flex; gap:0; margin-bottom:12px; }
+.stab { padding:7px 14px; font-size:12px; cursor:pointer; color:var(--blue); border-bottom:2px solid transparent; }
+.stab.active { color:var(--navy); border-bottom-color:var(--blue); font-weight:700; }
+
+/* ===== CATALOG / CART TABS ===== */
+.cattabs { display:flex; margin-bottom:14px; border-bottom:1px solid var(--border); }
+.cattab { padding:6px 14px; font-size:12px; cursor:pointer; color:var(--blue); border-bottom:2px solid transparent; margin-bottom:-1px; }
+.cattab.active { color:var(--navy); border-bottom-color:var(--blue); font-weight:700; }
+
+/* ===== FILTER BAR ===== */
+.fbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.ficon { font-size:15px; color:#555; cursor:pointer; }
+
+/* ===== TABLES ===== */
+.tbl { width:100%; border-collapse:collapse; font-size:12px; }
+.tbl thead tr { background:#f4f4f4; }
+.tbl th { padding:8px 10px; text-align:left; font-weight:700; font-size:11px; border-bottom:1px solid var(--border); color:#555; }
+.tbl td { padding:8px 10px; border-bottom:1px solid #ebebeb; vertical-align:middle; }
+.tbl tbody tr:hover { background:#f0f7ff; }
+.link { color:var(--blue); cursor:pointer; }
+.link:hover { text-decoration:underline; }
+
+/* ===== ACTION BTNS ===== */
+.btn-add { width:20px; height:20px; border-radius:50%; background:var(--green); color:#fff; border:none; font-size:14px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; line-height:1; }
+.btn-add:hover { background:#1B5E20; }
+.btn-ok { width:22px; height:22px; border-radius:50%; background:var(--green); color:#fff; border:none; font-size:13px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
+.btn-ok:hover { background:#1B5E20; }
+.btn-no { width:22px; height:22px; border-radius:50%; background:var(--red); color:#fff; border:none; font-size:13px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
+.btn-no:hover { background:#B71C1C; }
+.btn-proc { padding:4px 10px; background:var(--green); color:#fff; border:none; font-size:11px; font-weight:700; cursor:pointer; font-family:inherit; border-radius:2px; }
+.btn-proc:hover { background:#1B5E20; }
+.btn-view { font-size:14px; cursor:pointer; color:#555; }
+
+/* ===== PAGE BTNS ===== */
+.pbtns { display:flex; justify-content:center; gap:10px; padding:16px; border-top:1px solid var(--border); margin-top:16px; }
+.btn-def { padding:7px 20px; font-size:12px; cursor:pointer; font-family:inherit; border:1px solid var(--border); background:#fff; color:#333; }
+.btn-def:hover { background:#e8e8e8; }
+.btn-prim { padding:7px 20px; font-size:12px; cursor:pointer; font-family:inherit; background:var(--blue); color:#fff; border:1px solid #1F4E79; }
+.btn-prim:hover { background:var(--navy); }
+
+/* ===== STATUS BADGES ===== */
+.s-auth   { color:var(--orange); font-weight:700; }
+.s-ok     { color:var(--green);  font-weight:700; }
+.s-rej    { color:var(--red);    font-weight:700; }
+.s-fail   { color:var(--red);    font-weight:700; }
+.s-pend   { color:var(--blue);   font-weight:700; }
+.s-done   { color:var(--purple); font-weight:700; }
+.s-partial{ color:#7B6CF0;       font-weight:700; }
+
+/* ===== PAGINATION ===== */
+.pag { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:12px; color:#555; }
+.pag select { padding:3px 6px; border:1px solid var(--border); font-size:12px; }
+.pag-btn { padding:3px 8px; border:1px solid var(--border); background:#fff; cursor:pointer; font-size:12px; }
+.pag-btn:hover { background:#f0f0f0; }
+.pag-num { border:1px solid var(--border); padding:3px 8px; font-size:12px; }
+
+/* ===== APP LIST ===== */
+.app-hd { background:var(--blue); color:#fff; padding:8px 14px; font-size:13px; font-weight:700; }
+.app-note { font-size:11px; color:#666; padding:8px 12px; border:1px solid var(--border); border-top:none; }
+.app-tbl { border:1px solid var(--border); border-top:none; width:100%; font-size:12px; }
+.app-tbl th { background:#f4f4f4; padding:7px 12px; border-bottom:1px solid var(--border); font-size:11px; font-weight:700; color:#555; }
+.app-tbl td { padding:8px 12px; border-bottom:1px solid #ebebeb; cursor:pointer; }
+.app-tbl tr:hover td { background:#e8f0ff; }
+
+/* ===== CART ===== */
+.priority-row { padding:10px 12px; display:flex; align-items:flex-start; gap:32px; border-bottom:1px solid var(--border); }
+.priority-row label { font-size:12px; font-weight:700; color:#333; }
+.sel-box { padding:5px 8px; border:1px solid var(--border); font-size:12px; font-family:inherit; }
+.notes-area { width:280px; height:58px; border:1px solid var(--border); padding:6px 8px; font-size:12px; font-family:inherit; resize:none; }
+
+/* ===== TOAST ===== */
+.toast { position:fixed; top:60px; right:20px; z-index:999; background:var(--green); color:#fff; padding:12px 18px; border-radius:3px; font-size:13px; font-weight:600; display:none; box-shadow:0 4px 12px rgba(0,0,0,.2); max-width:340px; }
+.toast.show { display:block; }
+.toast.err { background:var(--red); }
+
+/* ===== ALERT BAR ===== */
+.alert-bar { background:#E8F5E9; border:1px solid var(--green); padding:9px 14px; font-size:12px; color:#1B5E20; margin-bottom:14px; display:none; }
+.alert-bar.show { display:block; }
+
+/* ===== BOTTOM FOOTER ===== */
+.rc-footer { font-size:10px; color:#aaa; text-align:center; padding:8px; border-top:1px solid #f0f0f0; }
+</style>
+</head>
+<body>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== SIDE NAV ===== -->
+<div class="side-ov" id="side-ov" onclick="closeNav()"></div>
+<div class="side-nav" id="side-nav">
+  <div class="sn-hd">Portal Permintaan Akses</div>
+  <div class="sn-item active" onclick="closeNav()">🏠 Beranda</div>
+  <div class="sn-item" onclick="closeNav()">📋 Permintaan Akses</div>
+  <div class="sn-item" onclick="closeNav()">📜 Riwayat</div>
+  <div class="sn-item" onclick="closeNav()">❓ Bantuan</div>
+</div>
+
+<!-- =========================================================
+     PAGE 1: LOGIN
+     ========================================================= -->
+<div class="page active" id="pg-login">
+  <div class="login-bg">
+    <div class="login-box">
+      <div class="login-hd">
+        <div class="login-hd-title">Portal Permintaan Akses</div>
+        <div class="login-hd-sub">Self-Service Access Request &amp; Approval System</div>
+      </div>
+      <div class="login-body">
+        <div class="login-hint">
+          Demo login:<br>
+          👤 <b>Karyawan&nbsp;&nbsp;</b>: budi.santoso<br>
+          🔑 <b>Approver&nbsp;&nbsp;</b>: rina.marlina<br>
+          ⚙️ <b>Admin IT/IAM</b>: dimas.prasetyo
+        </div>
+        <div class="fld">
+          <label>User ID</label>
+          <input type="text" id="login-id" value="budi.santoso">
+        </div>
+        <div class="fld">
+          <label>Password</label>
+          <input type="password" value="••••••••">
+        </div>
+        <button class="btn-login" onclick="doLogin()">Masuk</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     PAGE 2: MY REQUESTS (Karyawan)
+     ========================================================= -->
+<div class="page" id="pg-myrequests">
+  <div class="topbar">
+    <div class="tb-left">
+      <span class="tb-ham" onclick="openNav()">☰</span>
+      <span class="tb-title">Portal Permintaan Akses</span>
+    </div>
+    <div class="tb-right">
+      <span>❓</span>
+      <span id="tb-name-req">Budi Santoso</span>
+      <div class="tb-avatar" id="tb-av-req" onclick="doLogout()">BS</div>
+    </div>
+  </div>
+  <div class="rc-bar">Request Center</div>
+  <div class="role-tabs">
+    <div class="rtab active">Karyawan</div>
+  </div>
+  <div class="ctabs">
+    <div class="ctab active" onclick="showPage('pg-myrequests')">Permintaan Saya</div>
+    <div class="ctab" onclick="showPage('pg-catalog')">Ajukan Akses</div>
+  </div>
+  <div class="rc-content">
+    <div class="alert-bar" id="alert-submit">
+      ✅ Permintaan akses berhasil diajukan — ID: <b id="new-req-id">#REQ-2397</b> | Status: <b>Menunggu Persetujuan Manager</b>
+    </div>
+    <div class="fbar"><span class="ficon" title="Filter">⊘</span></div>
+    <table class="tbl" id="tbl-myrequests">
+      <thead>
+        <tr>
+          <th>Aksi</th>
+          <th>ID Permintaan</th>
+          <th>Jenis</th>
+          <th>Pemohon</th>
+          <th>Aplikasi</th>
+          <th>Hak Akses</th>
+          <th>Tanggal Dibuat</th>
+          <th>Status</th>
+          <th>Prioritas</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-myrequests">
+        <tr>
+          <td><span class="btn-view">🔍</span></td>
+          <td><span class="link">2393</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Budi Santoso</span></td>
+          <td>HRIS</td><td>Read</td><td>19 Okt 2024 07.25</td>
+          <td class="s-auth">Menunggu Persetujuan Manager</td><td>Medium</td>
+        </tr>
+        <tr>
+          <td><span class="btn-view">🔍</span></td>
+          <td><span class="link">2391</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Budi Santoso</span></td>
+          <td>Sistem Keuangan</td><td>Read</td><td>14 Okt 2024 16.23</td>
+          <td class="s-ok">Berhasil</td><td>Medium</td>
+        </tr>
+        <tr>
+          <td><span class="btn-view">🔍</span></td>
+          <td><span class="link">2379</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Budi Santoso</span></td>
+          <td>Sistem Keuangan</td><td>Write</td><td>14 Okt 2024 15.42</td>
+          <td class="s-ok">Berhasil</td><td>Medium</td>
+        </tr>
+        <tr>
+          <td><span class="btn-view">🔍</span></td>
+          <td><span class="link">2373</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Budi Santoso</span></td>
+          <td>Sistem Operasional</td><td>Read</td><td>14 Okt 2024 15.04</td>
+          <td class="s-ok">Berhasil</td><td>Medium</td>
+        </tr>
+        <tr>
+          <td><span class="btn-view">🔍</span></td>
+          <td><span class="link">2365</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Budi Santoso</span></td>
+          <td>Portal Pelaporan</td><td>Read</td><td>13 Okt 2024 17.29</td>
+          <td class="s-rej">Ditolak</td><td>Medium</td>
+        </tr>
+        <tr>
+          <td><span class="btn-view">🔍</span></td>
+          <td><span class="link">2363</span></td><td>Pencabutan Akses</td>
+          <td><span class="link">Budi Santoso</span></td>
+          <td>HRIS</td><td>Admin</td><td>13 Okt 2024 17.20</td>
+          <td class="s-ok">Berhasil</td><td>Medium</td>
+        </tr>
+        <tr>
+          <td><span class="btn-view">🔍</span></td>
+          <td><span class="link">2361</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Budi Santoso</span></td>
+          <td>Sistem Keuangan</td><td>Admin</td><td>13 Okt 2024 16.11</td>
+          <td class="s-ok">Berhasil</td><td>Medium</td>
+        </tr>
+        <tr>
+          <td><span class="btn-view">🔍</span></td>
+          <td><span class="link">2351</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Budi Santoso</span></td>
+          <td>Portal Pelaporan</td><td>Write</td><td>13 Okt 2024 14.40</td>
+          <td class="s-fail">Gagal Diproses</td><td>Medium</td>
+        </tr>
+        <tr>
+          <td><span class="btn-view">🔍</span></td>
+          <td><span class="link">2331</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Budi Santoso</span></td>
+          <td>Sistem Operasional</td><td>Write</td><td>8 Okt 2024 17.02</td>
+          <td class="s-rej">Ditolak</td><td>Medium</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="pag">
+      <span>Baris per halaman</span>
+      <select><option selected>50</option><option>25</option><option>10</option></select>
+      <span>| Total: <span id="total-req">9</span></span>
+      <button class="pag-btn">«</button><button class="pag-btn">‹</button>
+      <span class="pag-num">1</span><span>dari 1</span>
+      <button class="pag-btn">›</button><button class="pag-btn">»</button>
+    </div>
+  </div>
+  <div class="rc-footer">Portal Permintaan Akses | Self-Service Access Request &amp; Approval System</div>
+</div>
+
+<!-- =========================================================
+     PAGE 3: CATALOG — PILIH APLIKASI
+     ========================================================= -->
+<div class="page" id="pg-catalog">
+  <div class="topbar">
+    <div class="tb-left"><span class="tb-ham" onclick="openNav()">☰</span><span class="tb-title">Portal Permintaan Akses</span></div>
+    <div class="tb-right"><span>❓</span><span>Budi Santoso</span><div class="tb-avatar" onclick="doLogout()">BS</div></div>
+  </div>
+  <div class="rc-bar">Request Center</div>
+  <div class="role-tabs"><div class="rtab active">Karyawan</div></div>
+  <div class="ctabs">
+    <div class="ctab" onclick="showPage('pg-myrequests')">Permintaan Saya</div>
+    <div class="ctab active">Ajukan Akses</div>
+  </div>
+  <div class="rc-content">
+    <div class="cattabs">
+      <div class="cattab active">Katalog Aplikasi</div>
+      <div class="cattab" onclick="showPage('pg-cart')">Keranjang (<span id="cart-count-1">0</span>)</div>
+    </div>
+    <!-- User info bar -->
+    <div class="ubar">
+      <div class="ubar-hd"><span>Departemen</span><span>Nama</span><span>User ID</span><span>Tipe User</span><span>Status Risiko</span></div>
+      <div class="ubar-dt">
+        <span>Finance &amp; Accounting</span>
+        <span>👤 Budi Santoso</span>
+        <span class="link">budi.santoso</span>
+        <span>PERMANEN</span>
+        <span style="color:var(--green)">🚩</span>
+      </div>
+    </div>
+    <div class="stabs">
+      <div class="stab">Akses Saat Ini</div>
+      <div class="stab">Peran Aplikasi</div>
+      <div class="stab active">Hak Akses (Permissions)</div>
+    </div>
+    <p style="font-size:15px;margin-bottom:14px;font-weight:400;color:#1a2b3c">Pilih aplikasi yang ingin Anda ajukan aksesnya.</p>
+    <div class="app-hd">Daftar Aplikasi Internal</div>
+    <div class="app-note"><b>Catatan:</b>&nbsp; Pilih aplikasi untuk melihat daftar hak akses yang tersedia.</div>
+    <div class="fbar" style="padding:5px 10px;border:1px solid var(--border);border-top:none;background:#fafafa"><span class="ficon">⊘</span></div>
+    <table class="app-tbl">
+      <thead><tr><th>Nama Aplikasi</th></tr></thead>
+      <tbody>
+        <tr onclick="goToPermissions('HRIS')"><td>HRIS (Human Resource Information System)</td></tr>
+        <tr onclick="goToPermissions('Sistem Keuangan')"><td>Sistem Keuangan</td></tr>
+        <tr onclick="goToPermissions('Sistem Operasional')"><td>Sistem Operasional</td></tr>
+        <tr onclick="goToPermissions('Portal Pelaporan')"><td>Portal Pelaporan</td></tr>
+      </tbody>
+    </table>
+    <div class="pag" style="margin-top:8px;border-top:1px solid #ebebeb;padding-top:8px">
+      <span>Baris per halaman</span><select><option>50</option></select>
+      <span>| Total: 4</span>
+      <button class="pag-btn">«</button><button class="pag-btn">‹</button>
+      <span class="pag-num">1</span><span>dari 1</span>
+      <button class="pag-btn">›</button><button class="pag-btn">»</button>
+    </div>
+    <div class="pbtns">
+      <button class="btn-def" onclick="showPage('pg-myrequests')">Kembali</button>
+      <button class="btn-prim" onclick="showPage('pg-permissions')">Lanjut</button>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     PAGE 4: PERMISSIONS — PILIH HAK AKSES
+     ========================================================= -->
+<div class="page" id="pg-permissions">
+  <div class="topbar">
+    <div class="tb-left"><span class="tb-ham" onclick="openNav()">☰</span><span class="tb-title">Portal Permintaan Akses</span></div>
+    <div class="tb-right"><span>❓</span><span>Budi Santoso</span><div class="tb-avatar" onclick="doLogout()">BS</div></div>
+  </div>
+  <div class="rc-bar">Request Center</div>
+  <div class="role-tabs"><div class="rtab active">Karyawan</div></div>
+  <div class="ctabs">
+    <div class="ctab" onclick="showPage('pg-myrequests')">Permintaan Saya</div>
+    <div class="ctab active">Ajukan Akses</div>
+  </div>
+  <div class="rc-content">
+    <div class="cattabs">
+      <div class="cattab active">Katalog Aplikasi</div>
+      <div class="cattab" onclick="showPage('pg-cart')">Keranjang (<span id="cart-count-2">0</span>)</div>
+    </div>
+    <div class="ubar">
+      <div class="ubar-hd"><span>Departemen</span><span>Nama</span><span>User ID</span><span>Tipe User</span><span>Status Risiko</span></div>
+      <div class="ubar-dt">
+        <span>Finance &amp; Accounting</span>
+        <span>👤 Budi Santoso</span>
+        <span class="link">budi.santoso</span>
+        <span>PERMANEN</span>
+        <span style="color:var(--green)">🚩</span>
+      </div>
+    </div>
+    <div class="stabs">
+      <div class="stab">Akses Saat Ini</div>
+      <div class="stab">Peran Aplikasi</div>
+      <div class="stab active">Hak Akses (Permissions)</div>
+    </div>
+    <p style="font-size:15px;margin-bottom:14px;font-weight:400">
+      Pilih hak akses yang Anda butuhkan dari aplikasi: <b id="app-label">HRIS</b>
+    </p>
+    <div class="fbar"><span class="ficon">⊘</span></div>
+    <table class="tbl" id="tbl-permissions">
+      <thead>
+        <tr>
+          <th>Aksi</th>
+          <th>Aplikasi</th>
+          <th>Nama Hak Akses</th>
+          <th>Deskripsi</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-permissions">
+        <!-- filled by JS -->
+      </tbody>
+    </table>
+    <div class="pag" style="margin-top:8px">
+      <span>Baris per halaman</span><select><option>50</option></select>
+      <span>| Total: <span id="perm-total">0</span></span>
+      <button class="pag-btn">«</button><button class="pag-btn">‹</button>
+      <span class="pag-num">1</span><span>dari 1</span>
+      <button class="pag-btn">›</button><button class="pag-btn">»</button>
+    </div>
+    <div class="pbtns">
+      <button class="btn-def" onclick="showPage('pg-catalog')">Kembali</button>
+      <button class="btn-prim" onclick="showPage('pg-cart')">Lanjut ke Keranjang</button>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     PAGE 5: SHOPPING CART — KONFIRMASI & SUBMIT
+     ========================================================= -->
+<div class="page" id="pg-cart">
+  <div class="topbar">
+    <div class="tb-left"><span class="tb-ham" onclick="openNav()">☰</span><span class="tb-title">Portal Permintaan Akses</span></div>
+    <div class="tb-right"><span>❓</span><span>Budi Santoso</span><div class="tb-avatar" onclick="doLogout()">BS</div></div>
+  </div>
+  <div class="rc-bar">Request Center</div>
+  <div class="role-tabs"><div class="rtab active">Karyawan</div></div>
+  <div class="ctabs">
+    <div class="ctab" onclick="showPage('pg-myrequests')">Permintaan Saya</div>
+    <div class="ctab active">Ajukan Akses</div>
+  </div>
+  <div class="rc-content">
+    <div class="cattabs">
+      <div class="cattab" onclick="showPage('pg-catalog')">Katalog Aplikasi</div>
+      <div class="cattab active">Keranjang (<span id="cart-count-3">0</span>)</div>
+    </div>
+    <div class="ubar">
+      <div class="ubar-hd" style="grid-template-columns:2.5fr 1fr 1.2fr 1fr 0.7fr 0.8fr">
+        <span>Departemen</span><span>Nama</span><span>User ID</span><span>Tipe User</span><span>Status Risiko</span><span>Mitigasi</span>
+      </div>
+      <div class="ubar-dt" style="grid-template-columns:2.5fr 1fr 1.2fr 1fr 0.7fr 0.8fr">
+        <span>Finance &amp; Accounting</span>
+        <span>👤 Budi Santoso</span>
+        <span class="link">budi.santoso</span>
+        <span>PERMANEN</span>
+        <span style="color:var(--green)">🚩</span>
+        <span>—</span>
+      </div>
+    </div>
+    <div class="priority-row">
+      <div><label>Prioritas:&nbsp;</label><select class="sel-box"><option>Medium</option><option>Tinggi</option><option>Rendah</option></select></div>
+      <div>
+        <label style="display:block;margin-bottom:4px;font-size:12px;font-weight:700">Catatan Permintaan:</label>
+        <textarea class="notes-area" id="req-notes" placeholder="Mohon disetujui...">Mohon disetujui.</textarea>
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <div class="fbar"><span class="ficon">⊘</span></div>
+      <table class="tbl" id="tbl-cart">
+        <thead>
+          <tr>
+            <th>Aksi</th>
+            <th>Aplikasi</th>
+            <th>Nama Hak Akses</th>
+            <th>Deskripsi</th>
+            <th>Akun</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-cart">
+          <tr><td colspan="5" style="text-align:center;color:#aaa;padding:20px">Keranjang kosong — kembali ke katalog untuk memilih hak akses</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pbtns">
+      <button class="btn-def" onclick="showPage('pg-permissions')">Kembali</button>
+      <button class="btn-prim" id="btn-submit" onclick="submitRequest()" disabled style="opacity:.5">Ajukan Permintaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     PAGE 6: APPROVER VIEW
+     ========================================================= -->
+<div class="page" id="pg-approver">
+  <div class="topbar">
+    <div class="tb-left"><span class="tb-ham" onclick="openNav()">☰</span><span class="tb-title">Portal Permintaan Akses</span></div>
+    <div class="tb-right">
+      <span>❓</span>
+      <span id="tb-name-appr">Rina Marlina</span>
+      <div class="tb-avatar" id="tb-av-appr" style="background:var(--purple)" onclick="doLogout()">RM</div>
+    </div>
+  </div>
+  <div class="rc-bar">Request Center</div>
+  <div class="role-tabs">
+    <div class="rtab active" id="appr-role-tab">Approver</div>
+  </div>
+  <div class="ctabs">
+    <div class="ctab active">Inbox Persetujuan</div>
+    <div class="ctab" onclick="showPage('pg-appr-history')">Riwayat Persetujuan</div>
+  </div>
+  <div class="rc-content">
+    <div class="fbar">
+      <span class="ficon">⊘</span>
+      <div style="display:flex;gap:6px;align-items:center">
+        <span style="font-size:11px;font-weight:700;color:#333">Status:</span>
+        <span id="badge-pending" style="font-size:11px;background:var(--loran);color:var(--orange);padding:2px 8px;font-weight:700;cursor:pointer">⏳ Menunggu (<span id="pending-count">3</span>)</span>
+        <span style="font-size:11px;background:#f4f4f4;padding:2px 8px;cursor:pointer">Semua</span>
+      </div>
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>Aksi</th>
+          <th>ID Permintaan</th>
+          <th>Jenis</th>
+          <th>Pemohon</th>
+          <th>Aplikasi</th>
+          <th>Hak Akses</th>
+          <th>Tanggal Diajukan</th>
+          <th>Prioritas</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-approver">
+        <tr id="row-appr-2393">
+          <td>
+            <button class="btn-ok" title="Setujui" onclick="approveRow('2393','ok')">✓</button>
+            <button class="btn-no" title="Tolak" onclick="approveRow('2393','no')" style="margin-left:3px">✕</button>
+          </td>
+          <td><span class="link">2393</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Budi Santoso</span></td>
+          <td>HRIS</td><td>Read</td><td>19 Okt 2024 07.25</td><td>Medium</td>
+          <td id="st-2393" class="s-auth">Menunggu Persetujuan</td>
+        </tr>
+        <tr id="row-appr-2385">
+          <td>
+            <button class="btn-ok" title="Setujui" onclick="approveRow('2385','ok')">✓</button>
+            <button class="btn-no" title="Tolak" onclick="approveRow('2385','no')" style="margin-left:3px">✕</button>
+          </td>
+          <td><span class="link">2385</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Siti Rahayu</span></td>
+          <td>Sistem Keuangan</td><td>Write</td><td>15 Okt 2024 09.10</td><td>Tinggi</td>
+          <td id="st-2385" class="s-auth">Menunggu Persetujuan</td>
+        </tr>
+        <tr id="row-appr-2381">
+          <td>
+            <button class="btn-ok" title="Setujui" onclick="approveRow('2381','ok')">✓</button>
+            <button class="btn-no" title="Tolak" onclick="approveRow('2381','no')" style="margin-left:3px">✕</button>
+          </td>
+          <td><span class="link">2381</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Ahmad Fauzi</span></td>
+          <td>Sistem Operasional</td><td>Read</td><td>14 Okt 2024 13.45</td><td>Medium</td>
+          <td id="st-2381" class="s-auth">Menunggu Persetujuan</td>
+        </tr>
+        <tr id="row-appr-2374">
+          <td><span class="btn-view">🔍</span></td>
+          <td><span class="link">2374</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Dewi Anggraini</span></td>
+          <td>Portal Pelaporan</td><td>Read</td><td>13 Okt 2024 16.00</td><td>Medium</td>
+          <td id="st-2374" class="s-ok">Disetujui — Menunggu App Owner</td>
+        </tr>
+        <tr id="row-appr-2366">
+          <td><span class="btn-view">🔍</span></td>
+          <td><span class="link">2366</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Siti Rahayu</span></td>
+          <td>HRIS</td><td>Admin</td><td>12 Okt 2024 10.30</td><td>Rendah</td>
+          <td id="st-2366" class="s-rej">Ditolak</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="pag" style="margin-top:8px">
+      <span>Baris per halaman</span><select><option>50</option></select>
+      <span>| Total: 5</span>
+      <button class="pag-btn">«</button><button class="pag-btn">‹</button>
+      <span class="pag-num">1</span><span>dari 1</span>
+      <button class="pag-btn">›</button><button class="pag-btn">»</button>
+    </div>
+  </div>
+  <div class="rc-footer">Portal Permintaan Akses | Self-Service Access Request &amp; Approval System</div>
+</div>
+
+<!-- =========================================================
+     PAGE 7: APPROVER HISTORY
+     ========================================================= -->
+<div class="page" id="pg-appr-history">
+  <div class="topbar">
+    <div class="tb-left"><span class="tb-ham" onclick="openNav()">☰</span><span class="tb-title">Portal Permintaan Akses</span></div>
+    <div class="tb-right"><span>❓</span><span>Rina Marlina</span><div class="tb-avatar" style="background:var(--purple)" onclick="doLogout()">RM</div></div>
+  </div>
+  <div class="rc-bar">Request Center</div>
+  <div class="role-tabs"><div class="rtab active">Approver</div></div>
+  <div class="ctabs">
+    <div class="ctab" onclick="showPage('pg-approver')">Inbox Persetujuan</div>
+    <div class="ctab active">Riwayat Persetujuan</div>
+  </div>
+  <div class="rc-content">
+    <div class="fbar"><span class="ficon">⊘</span></div>
+    <table class="tbl">
+      <thead>
+        <tr><th>Aksi</th><th>ID Permintaan</th><th>Pemohon</th><th>Aplikasi</th><th>Hak Akses</th><th>Keputusan</th><th>Catatan</th><th>Tanggal Diputuskan</th></tr>
+      </thead>
+      <tbody id="tbody-appr-history">
+        <tr><td><span class="btn-view">🔍</span></td><td><span class="link">2374</span></td><td>Dewi Anggraini</td><td>Portal Pelaporan</td><td>Read</td><td class="s-ok">Disetujui</td><td>Sesuai kebutuhan</td><td>13 Okt 2024 17.30</td></tr>
+        <tr><td><span class="btn-view">🔍</span></td><td><span class="link">2366</span></td><td>Siti Rahayu</td><td>HRIS</td><td>Admin</td><td class="s-rej">Ditolak</td><td>Tidak sesuai peran</td><td>12 Okt 2024 14.00</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- =========================================================
+     PAGE 8: ADMIN IT/IAM
+     ========================================================= -->
+<div class="page" id="pg-admin">
+  <div class="topbar">
+    <div class="tb-left"><span class="tb-ham" onclick="openNav()">☰</span><span class="tb-title">Portal Permintaan Akses</span></div>
+    <div class="tb-right">
+      <span>❓</span>
+      <span>Dimas Prasetyo</span>
+      <div class="tb-avatar" style="background:var(--green)" onclick="doLogout()">DP</div>
+    </div>
+  </div>
+  <div class="rc-bar">Request Center</div>
+  <div class="role-tabs"><div class="rtab active">Admin IT/IAM</div></div>
+  <div class="ctabs">
+    <div class="ctab active">Kelola Permintaan</div>
+    <div class="ctab" onclick="showPage('pg-log')">Log Aktivitas</div>
+  </div>
+  <div class="rc-content">
+    <div class="fbar">
+      <span class="ficon">⊘</span>
+      <div style="display:flex;gap:6px">
+        <span style="font-size:11px;background:var(--lgreen);color:var(--green);padding:2px 8px;font-weight:700;cursor:pointer">✅ Siap Diproses (<span id="ready-count">1</span>)</span>
+        <span style="font-size:11px;background:#f4f4f4;padding:2px 8px;cursor:pointer">Semua</span>
+      </div>
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>Aksi</th>
+          <th>ID Permintaan</th>
+          <th>Jenis</th>
+          <th>Pemohon</th>
+          <th>Aplikasi</th>
+          <th>Hak Akses</th>
+          <th>Disetujui Oleh</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-admin">
+        <tr id="row-adm-2374" style="background:#F1F8E9">
+          <td>
+            <button class="btn-proc" onclick="processRow('2374')">⚙️ Proses</button>
+          </td>
+          <td><span class="link">2374</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Dewi Anggraini</span></td>
+          <td>Portal Pelaporan</td><td>Read</td>
+          <td>Rina Marlina (Mgr) + Hendra Wijaya (App Owner)</td>
+          <td id="st-adm-2374" class="s-ok">Disetujui Penuh</td>
+        </tr>
+        <tr id="row-adm-2393">
+          <td><span class="btn-view">🔍</span></td>
+          <td><span class="link">2393</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Budi Santoso</span></td>
+          <td>HRIS</td><td>Read</td><td>—</td>
+          <td id="st-adm-2393" class="s-auth">Menunggu Persetujuan</td>
+        </tr>
+        <tr id="row-adm-2391">
+          <td><span class="btn-view">🔍</span></td>
+          <td><span class="link">2391</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Budi Santoso</span></td>
+          <td>Sistem Keuangan</td><td>Read</td>
+          <td>Rina Marlina (Mgr) + Hendra Wijaya (App Owner)</td>
+          <td id="st-adm-2391" class="s-done">Selesai Diproses</td>
+        </tr>
+        <tr id="row-adm-2365">
+          <td><span class="btn-view">🔍</span></td>
+          <td><span class="link">2365</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Budi Santoso</span></td>
+          <td>Portal Pelaporan</td><td>Read</td><td>—</td>
+          <td id="st-adm-2365" class="s-rej">Ditolak</td>
+        </tr>
+        <tr id="row-adm-2366">
+          <td><span class="btn-view">🔍</span></td>
+          <td><span class="link">2366</span></td><td>Penambahan Akses</td>
+          <td><span class="link">Siti Rahayu</span></td>
+          <td>HRIS</td><td>Admin</td><td>—</td>
+          <td id="st-adm-2366" class="s-rej">Ditolak</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="pag" style="margin-top:8px">
+      <span>Baris per halaman</span><select><option>50</option></select>
+      <span>| Total: 5</span>
+      <button class="pag-btn">«</button><button class="pag-btn">‹</button>
+      <span class="pag-num">1</span><span>dari 1</span>
+      <button class="pag-btn">›</button><button class="pag-btn">»</button>
+    </div>
+  </div>
+  <div class="rc-footer">Portal Permintaan Akses | Self-Service Access Request &amp; Approval System</div>
+</div>
+
+<!-- =========================================================
+     PAGE 9: LOG AKTIVITAS (Admin)
+     ========================================================= -->
+<div class="page" id="pg-log">
+  <div class="topbar">
+    <div class="tb-left"><span class="tb-ham" onclick="openNav()">☰</span><span class="tb-title">Portal Permintaan Akses</span></div>
+    <div class="tb-right"><span>❓</span><span>Dimas Prasetyo</span><div class="tb-avatar" style="background:var(--green)" onclick="doLogout()">DP</div></div>
+  </div>
+  <div class="rc-bar">Request Center</div>
+  <div class="role-tabs"><div class="rtab active">Admin IT/IAM</div></div>
+  <div class="ctabs">
+    <div class="ctab" onclick="showPage('pg-admin')">Kelola Permintaan</div>
+    <div class="ctab active">Log Aktivitas</div>
+  </div>
+  <div class="rc-content">
+    <div class="fbar"><span class="ficon">⊘</span></div>
+    <table class="tbl" id="tbl-log">
+      <thead>
+        <tr><th>ID Log</th><th>ID Permintaan</th><th>Pelaku</th><th>Aktivitas</th><th>Aplikasi</th><th>Waktu</th></tr>
+      </thead>
+      <tbody id="tbody-log">
+        <tr><td>L-0012</td><td><span class="link">2391</span></td><td>Dimas Prasetyo</td><td class="s-done">Akses Diaktifkan</td><td>Sistem Keuangan</td><td>14 Okt 2024 18.05</td></tr>
+        <tr><td>L-0011</td><td><span class="link">2391</span></td><td>Hendra Wijaya</td><td class="s-ok">Disetujui (App Owner)</td><td>Sistem Keuangan</td><td>14 Okt 2024 17.00</td></tr>
+        <tr><td>L-0010</td><td><span class="link">2391</span></td><td>Rina Marlina</td><td class="s-ok">Disetujui (Manager)</td><td>Sistem Keuangan</td><td>14 Okt 2024 11.00</td></tr>
+        <tr><td>L-0009</td><td><span class="link">2391</span></td><td>Budi Santoso</td><td>Permintaan Diajukan</td><td>Sistem Keuangan</td><td>14 Okt 2024 10.00</td></tr>
+        <tr><td>L-0008</td><td><span class="link">2366</span></td><td>Rina Marlina</td><td class="s-rej">Ditolak (Manager)</td><td>HRIS</td><td>12 Okt 2024 14.00</td></tr>
+        <tr><td>L-0007</td><td><span class="link">2366</span></td><td>Siti Rahayu</td><td>Permintaan Diajukan</td><td>HRIS</td><td>12 Okt 2024 10.30</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="rc-footer">Portal Permintaan Akses | Self-Service Access Request &amp; Approval System</div>
+</div>
+
+<script>
+// ===== STATE =====
+const cart = []; // { app, perm, desc }
+let pendingCount = 3;
+let readyCount = 1;
+let logCounter = 13;
+let newReqNum = 2397;
+
+// ===== PERMISSIONS DATA =====
+const permData = {
+  "HRIS": [
+    { perm: "HRIS-Read", desc: "Akses baca data karyawan" },
+    { perm: "HRIS-Write", desc: "Akses baca dan tulis data karyawan" },
+    { perm: "HRIS-Admin", desc: "Akses penuh modul HRIS" },
+    { perm: "HRIS-Report", desc: "Akses laporan SDM" },
+  ],
+  "Sistem Keuangan": [
+    { perm: "FIN-Read", desc: "Akses baca data keuangan" },
+    { perm: "FIN-Input", desc: "Input transaksi keuangan" },
+    { perm: "FIN-Approve", desc: "Persetujuan transaksi keuangan" },
+    { perm: "FIN-Report", desc: "Akses laporan keuangan" },
+  ],
+  "Sistem Operasional": [
+    { perm: "OPS-Read", desc: "Akses baca data operasional" },
+    { perm: "OPS-Edit", desc: "Edit data operasional" },
+    { perm: "OPS-Admin", desc: "Akses penuh sistem operasional" },
+  ],
+  "Portal Pelaporan": [
+    { perm: "RPT-View", desc: "Lihat laporan standar" },
+    { perm: "RPT-Export", desc: "Ekspor laporan ke Excel/PDF" },
+    { perm: "RPT-Create", desc: "Buat laporan kustom" },
+  ],
+};
+
+// ===== ROUTING =====
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function doLogin() {
+  const uid = document.getElementById('login-id').value.toLowerCase().replace(/\s/g,'');
+  if (uid.includes('rina') || uid.includes('approver') || uid.includes('hendra')) {
+    const name = uid.includes('hendra') ? 'Hendra Wijaya' : 'Rina Marlina';
+    const initials = uid.includes('hendra') ? 'HW' : 'RM';
+    document.getElementById('tb-name-appr').textContent = name;
+    document.getElementById('tb-av-appr').textContent = initials;
+    document.getElementById('appr-role-tab').textContent = uid.includes('hendra') ? 'App Owner' : 'Manager (Approver)';
+    showPage('pg-approver');
+  } else if (uid.includes('dimas') || uid.includes('admin')) {
+    showPage('pg-admin');
+  } else {
+    showPage('pg-myrequests');
+  }
+}
+
+function doLogout() { showPage('pg-login'); }
+
+// ===== SIDE NAV =====
+function openNav() {
+  document.getElementById('side-nav').classList.add('open');
+  document.getElementById('side-ov').classList.add('open');
+}
+function closeNav() {
+  document.getElementById('side-nav').classList.remove('open');
+  document.getElementById('side-ov').classList.remove('open');
+}
+
+// ===== TOAST =====
+function showToast(msg, isErr) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ===== CATALOG & PERMISSIONS =====
+function goToPermissions(app) {
+  document.getElementById('app-label').textContent = app;
+  const tbody = document.getElementById('tbody-permissions');
+  const perms = permData[app] || [];
+  tbody.innerHTML = perms.map(p => `
+    <tr>
+      <td><button class="btn-add" onclick="addToCart('${app}','${p.perm}','${p.desc}')">+</button></td>
+      <td>${app}</td>
+      <td><span class="link">🔑 ${p.perm}</span></td>
+      <td>${p.desc}</td>
+    </tr>
+  `).join('');
+  document.getElementById('perm-total').textContent = perms.length;
+  showPage('pg-permissions');
+}
+
+// ===== CART =====
+function updateCartCount() {
+  ['cart-count-1','cart-count-2','cart-count-3'].forEach(id => {
+    document.getElementById(id).textContent = cart.length;
+  });
+  const btn = document.getElementById('btn-submit');
+  btn.disabled = cart.length === 0;
+  btn.style.opacity = cart.length === 0 ? '.5' : '1';
+  renderCart();
+}
+
+function addToCart(app, perm, desc) {
+  if (cart.find(c => c.perm === perm)) {
+    showToast('⚠️ "' + perm + '" sudah ada di keranjang.', true);
+    return;
+  }
+  cart.push({ app, perm, desc });
+  updateCartCount();
+  showToast('✅ "' + perm + '" ditambahkan ke keranjang.');
+}
+
+function removeFromCart(perm) {
+  const idx = cart.findIndex(c => c.perm === perm);
+  if (idx > -1) cart.splice(idx, 1);
+  updateCartCount();
+}
+
+function renderCart() {
+  const tbody = document.getElementById('tbody-cart');
+  if (cart.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#aaa;padding:20px">Keranjang kosong — kembali ke katalog untuk memilih hak akses</td></tr>';
+    return;
+  }
+  tbody.innerHTML = cart.map(c => `
+    <tr>
+      <td>
+        <span style="cursor:pointer;font-size:14px" title="Detail">👤</span>
+        <span style="cursor:pointer;font-size:14px;margin-left:4px" onclick="removeFromCart('${c.perm}')" title="Hapus">🗑️</span>
+      </td>
+      <td>${c.app}</td>
+      <td><span class="link">🔑 ${c.perm}</span></td>
+      <td>${c.desc}</td>
+      <td>budi.santoso [${c.app}]</td>
+    </tr>
+  `).join('');
+}
+
+// ===== SUBMIT REQUEST =====
+function submitRequest() {
+  if (cart.length === 0) return;
+  const reqId = newReqNum++;
+  const app = cart[0].app;
+  const perm = cart[0].perm;
+  cart.length = 0;
+  updateCartCount();
+
+  // Add to My Requests table
+  const tbody = document.getElementById('tbody-myrequests');
+  const now = new Date();
+  const tgl = now.getDate() + ' ' + ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'][now.getMonth()] + ' ' + now.getFullYear();
+  const newRow = `<tr>
+    <td><span class="btn-view">🔍</span></td>
+    <td><span class="link">${reqId}</span></td>
+    <td>Penambahan Akses</td>
+    <td><span class="link">Budi Santoso</span></td>
+    <td>${app}</td><td>${perm}</td>
+    <td>${tgl}</td>
+    <td class="s-auth">Menunggu Persetujuan Manager</td>
+    <td>Medium</td>
+  </tr>`;
+  tbody.insertAdjacentHTML('afterbegin', newRow);
+
+  // Update count
+  const totalEl = document.getElementById('total-req');
+  totalEl.textContent = parseInt(totalEl.textContent) + 1;
+
+  // Show alert
+  document.getElementById('new-req-id').textContent = '#REQ-' + reqId;
+  const alertEl = document.getElementById('alert-submit');
+  alertEl.classList.add('show');
+  setTimeout(() => alertEl.classList.remove('show'), 6000);
+
+  showPage('pg-myrequests');
+  showToast('✅ Permintaan #REQ-' + reqId + ' berhasil diajukan! Notifikasi dikirim ke Manager.');
+}
+
+// ===== APPROVE/REJECT =====
+function approveRow(id, action) {
+  const st = document.getElementById('st-' + id);
+  const row = document.getElementById('row-appr-' + id);
+  if (!st) return;
+
+  if (action === 'ok') {
+    st.textContent = 'Disetujui — Diteruskan ke App Owner';
+    st.className = 's-ok';
+    row.cells[0].innerHTML = '<span class="btn-view">🔍</span>';
+    pendingCount = Math.max(0, pendingCount - 1);
+    document.getElementById('pending-count').textContent = pendingCount;
+    showToast('✅ Permintaan #' + id + ' DISETUJUI. Diteruskan ke App Owner untuk persetujuan tahap 2.');
+    // Update admin table
+    const admSt = document.getElementById('st-adm-' + id);
+    if (admSt) admSt.textContent = 'Disetujui Manager — Menunggu App Owner';
+
+    // Add to approver history
+    const histTbody = document.getElementById('tbody-appr-history');
+    const now = new Date();
+    const tgl = now.getDate() + ' Okt 2024 ' + now.getHours() + '.' + String(now.getMinutes()).padStart(2,'0');
+    histTbody.insertAdjacentHTML('afterbegin', `
+      <tr><td><span class="btn-view">🔍</span></td><td><span class="link">${id}</span></td>
+      <td>${row.cells[3].textContent}</td><td>${row.cells[4].textContent}</td><td>${row.cells[5].textContent}</td>
+      <td class="s-ok">Disetujui</td><td>—</td><td>${tgl}</td></tr>
+    `);
+    // Add to log
+    addLog(id, 'Rina Marlina', 'Disetujui (Manager)', row.cells[4].textContent);
+
+  } else {
+    st.textContent = 'Ditolak';
+    st.className = 's-rej';
+    row.cells[0].innerHTML = '<span class="btn-view">🔍</span>';
+    pendingCount = Math.max(0, pendingCount - 1);
+    document.getElementById('pending-count').textContent = pendingCount;
+    showToast('❌ Permintaan #' + id + ' DITOLAK. Notifikasi dikirim ke pemohon.', true);
+    const admSt = document.getElementById('st-adm-' + id);
+    if (admSt) admSt.textContent = 'Ditolak';
+    addLog(id, 'Rina Marlina', 'Ditolak (Manager)', row.cells[4].textContent);
+  }
+}
+
+// ===== PROCESS (Admin) =====
+function processRow(id) {
+  const st = document.getElementById('st-adm-' + id);
+  const row = document.getElementById('row-adm-' + id);
+  if (!st) return;
+  st.textContent = 'Selesai Diproses';
+  st.className = 's-done';
+  row.cells[0].innerHTML = '<span class="btn-view">🔍</span>';
+  row.style.background = '';
+  readyCount = Math.max(0, readyCount - 1);
+  document.getElementById('ready-count').textContent = readyCount;
+  showToast('⚙️ Akses #' + id + ' berhasil diaktifkan! Log aktivitas dicatat. Notifikasi dikirim ke pemohon.');
+  addLog(id, 'Dimas Prasetyo', 'Akses Diaktifkan', row.cells[4].textContent);
+}
+
+// ===== LOG =====
+function addLog(reqId, actor, activity, app) {
+  const tbody = document.getElementById('tbody-log');
+  const now = new Date();
+  const tgl = now.getDate() + ' Okt 2024 ' + now.getHours() + '.' + String(now.getMinutes()).padStart(2,'0');
+  const cls = activity.includes('Ditolak') ? 's-rej' : activity.includes('Disetujui') ? 's-ok' : 's-done';
+  tbody.insertAdjacentHTML('afterbegin', `
+    <tr>
+      <td>L-00${logCounter++}</td>
+      <td><span class="link">${reqId}</span></td>
+      <td>${actor}</td>
+      <td class="${cls}">${activity}</td>
+      <td>${app}</td>
+      <td>${tgl}</td>
+    </tr>
+  `);
+}
+</script>
+</body>
+</html>
